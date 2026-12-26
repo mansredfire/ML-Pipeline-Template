@@ -6,9 +6,9 @@ Reference list for future updates. Organized by priority.
 
 ## PATCH 1: Fix the Ensemble (Critical)
 
-**Problem:** `src/models/classifier.py` defines a 5-model ensemble (RandomForest, XGBoost, LightGBM, CatBoost, GradientBoosting), but the training pipeline doesn't use it: `pipeline.py` trains a single RandomForest for the classifier.
+**Problem:** `src/models/classifier.py` defined a 5-model ensemble, but the training pipeline trained a single RandomForest instead.
 
-- [ ] Wire the 5-model ensemble into `pipeline.py` so training and inference use its combined prediction
+- [x] Wire the 5-model ensemble into `pipeline.py` so training and inference use its combined (averaged) prediction
 - [ ] Add option for soft voting (average probabilities) vs hard voting (majority class)
 - [ ] Consider stacking: train a meta-model on top of the 5 base model outputs
 - [ ] Make sure `analyze_target.py` output reflects the combined prediction

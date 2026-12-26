@@ -244,6 +244,13 @@ class Classifier:
                 print(f"✗ Error training {name}: {e}")
                 results[name] = {'error': str(e)}
         
+        # Only trained models take part in the ensemble
+        for name, metrics in results.items():
+            if 'error' in metrics:
+                self.models.pop(name, None)
+        if not self.models:
+            raise RuntimeError("No ensemble model trained successfully")
+        
         self.is_trained = True
         
         # Print ensemble summary
@@ -279,6 +286,17 @@ class Classifier:
             # Use ensemble
             predictions, _ = self.ensemble_predict(X, method='averaging')
             return predictions
+    
+    def predict_proba(self, X: pd.DataFrame, method: str = 'averaging') -> np.ndarray:
+        """
+        Ensemble class probabilities (scikit-learn style), one row per sample
+        
+        Args:
+            X: Feature dataframe
+            method: 'averaging' (default) or 'weighted'
+        """
+        _, probabilities = self.ensemble_predict(X, method=method)
+        return probabilities
     
     def predict_probabilities(self, X: pd.DataFrame) -> Dict[str, np.ndarray]:
         """

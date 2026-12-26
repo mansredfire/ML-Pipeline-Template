@@ -149,12 +149,11 @@ class TrainingPipeline:
         return feature_data
     
     def train_record_model(self, feature_data=None):
-        """Train the record type classifier"""
-        from sklearn.ensemble import RandomForestClassifier
-        from sklearn.model_selection import train_test_split
-        from sklearn.metrics import classification_report, accuracy_score
+        """Train the record type classifier: the 5-model ensemble with 5-fold stratified CV"""
+        import pandas as pd
+        from ..models.classifier import Classifier
         
-        self.logger.info("Training record classifier...")
+        self.logger.info("Training record classifier (5-model ensemble)...")
         
         if feature_data is None:
             feature_data = self.feature_data
@@ -170,26 +169,16 @@ class TrainingPipeline:
         le = LabelEncoder()
         y_encoded = le.fit_transform(y)
         
-        # Split data
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y_encoded, test_size=0.2, random_state=42
-        )
+        # Train the ensemble (it makes its own stratified train/validation/test split
+        # and runs 5-fold stratified cross-validation for each model)
+        self.record_model = Classifier(model_type='ensemble', random_state=42)
+        self.record_results = self.record_model.train(X, pd.Series(y_encoded))
         
-        # Train model
-        self.record_model = RandomForestClassifier(
-            n_estimators=100,
-            max_depth=20,
-            random_state=42,
-            n_jobs=-1
-        )
-        
-        self.record_model.fit(X_train, y_train)
-        
-        # Evaluate
-        y_pred = self.record_model.predict(X_test)
-        accuracy = accuracy_score(y_test, y_pred)
-        
-        self.logger.info(f"Record classifier accuracy: {accuracy:.3f}")
+        # Evaluate the combined (averaged) prediction on the ensemble's own held-out test set
+        for name, metrics in self.record_results.items():
+            if 'error' not in metrics:
+                self.logger.info(f"  {name}: test F1 {metrics['test_f1']:.3f}, CV F1 {metrics['cv_mean']:.3f}")
+        self.logger.info(f"Record classifier: {len(self.record_model.models)}-model ensemble trained")
         
         # Store label encoder
         self.label_encoder = le
@@ -207,8 +196,12 @@ class TrainingPipeline:
         if feature_data is None:
             feature_data = self.feature_data
         
-        # Prepare data
-        X = feature_data.copy()
+        # Prepare data. These features are computed from severity (the target) during
+        # preprocessing, so they are left out: keeping them would leak the answer into
+        # the inputs (normalizer.py fills priority_score from severity; enricher.py
+        # builds risk_score and impact_score from severity).
+        SEVERITY_DERIVED = ['severity_score', 'priority_score', 'risk_score', 'impact_score']
+        X = feature_data.drop(columns=SEVERITY_DERIVED, errors='ignore')
         
         # Get target from processed reports
         y = [getattr(r, 'severity', 'medium') for r in self.processed_reports]

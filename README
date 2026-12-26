@@ -10,8 +10,8 @@ A complete machine learning system covering data ingestion, preprocessing, featu
 
 ### Key Features
 
-- **RandomForest Classifier** trained by the pipeline (checked on a held-out 20% test set), plus a **5-model ensemble class** (RandomForest, XGBoost, LightGBM, CatBoost, GradientBoosting) with 5-fold stratified cross-validation in `src/models/classifier.py`, not yet wired into the training pipeline
-- **~28 Engineered Features** extracted automatically from structured data
+- **5-Model Ensemble Classifier** (RandomForest, XGBoost, LightGBM, CatBoost, GradientBoosting) that averages the models' probabilities, with 5-fold stratified cross-validation
+- **28 Engineered Features** extracted automatically from structured data
 - **Three-Model Architecture**: Classifier, priority predictor, and pattern detector
 - **Database-Agnostic**: SQLAlchemy backend supports SQLite, PostgreSQL, MySQL, SQL Server — swap connection strings, no code changes
 - **Mock Data Generator**: Built-in synthetic data for learning and testing the pipeline end-to-end
@@ -21,9 +21,9 @@ A complete machine learning system covering data ingestion, preprocessing, featu
 
 |---|---|
 | Python + ecosystem (Pandas, NumPy, Scikit-learn) | ✅ Yes |
-| ML frameworks (XGBoost, LightGBM, CatBoost, RF) | ✅ Yes — 5-model ensemble class (`src/models/classifier.py`) |
+| ML frameworks (XGBoost, LightGBM, CatBoost, RF) | ✅ Yes — 5-model ensemble |
 | Feature engineering | ✅ Yes — 28 auto-extracted features |
-| Cross-validation & model evaluation | ✅ Yes — 5-fold stratified CV in the ensemble class; the training pipeline uses a held-out test split |
+| Cross-validation & model evaluation | ✅ Yes — 5-fold stratified CV |
 | Data ingestion (CSV, JSON, SQL databases) | ✅ Yes — SQLAlchemy multi-DB |
 | REST API for inference | ✅ Yes — FastAPI |
 | Docker & CI/CD | ✅ Yes — Docker + GitHub Actions |
@@ -150,11 +150,11 @@ Mock Data / Your Data
         │
         ▼
    Feature Engineering
-   (~28 features extracted per record)
+   (28 features extracted per record)
         │
         ▼
    Model Training
-   (RandomForest models, 80/20 held-out test split)
+   (5-model ensemble + 5-fold cross-validation)
         │
         ▼
    Evaluation
@@ -171,11 +171,11 @@ Mock Data / Your Data
 
 | Model | What It Does | How It Works |
 |---|---|---|
-| **Classifier** | Predicts event type (like "Stock Goes Up" or "Bad Forecast") | RandomForest (100 trees) in the training pipeline. A 5-model ensemble (RandomForest, XGBoost, LightGBM, CatBoost, GradientBoosting) with 5-fold stratified CV is in `src/models/classifier.py`, not yet used by the pipeline |
-| **Priority Predictor** | Predicts severity/priority level | RandomForest (100 trees) with label encoding, checked on a held-out test split |
+| **Classifier** | Predicts event type (like "Stock Goes Up" or "Bad Forecast") | 5-model ensemble: RandomForest, XGBoost, LightGBM, CatBoost, GradientBoosting, averaged, with 5-fold stratified CV |
+| **Priority Predictor** | Predicts severity/priority level | RandomForest (100 trees) on a held-out test split; features computed from severity (severity, priority, risk and impact scores) are left out so the answer can't leak in |
 | **Pattern Detector** | Finds multi-step patterns across records | Rule-based pattern matching (no ML) |
 
-### What the Feature Engineer Extracts (~28 features)
+### What the Feature Engineer Extracts (28 features)
 
 Severity score, priority score, reward amount, source quality, auth required, user interaction, complexity flags, HTTP method encoding, tech stack count, description length, risk score, and more. See `src/features/feature_engineer.py` for the full list.
 
@@ -209,9 +209,9 @@ ml-pipeline-template/
 │   │   ├── deduplicator.py
 │   │   └── enricher.py
 │   ├── features/
-│   │   └── feature_engineer.py   # ~28 features
+│   │   └── feature_engineer.py   # 28 features
 │   ├── models/
-│   │   ├── classifier.py         # 5-model ensemble classifier (not yet used by pipeline.py)
+│   │   ├── classifier.py         # 5-model ensemble classifier
 │   │   ├── priority_predictor.py
 │   │   └── pattern_detector.py
 │   ├── training/

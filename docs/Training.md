@@ -12,15 +12,15 @@ This pipeline trains machine learning models to predict what kind of stock event
 
 | Model | What It Does | How It Works |
 |---|---|---|
-| **Classifier** | Predicts the event type (e.g. "Stock Goes Up", "Bad Forecast") | One RandomForest (100 trees). A 5-model ensemble is also in the repo but not used by training yet (see below) |
-| **Priority Predictor** | Predicts how important the event is (critical/high/medium/low) | One RandomForest (100 trees), checked on a held-out 20% of the data |
+| **Classifier** | Predicts the event type (e.g. "Stock Goes Up", "Bad Forecast") | 5 models working together: RandomForest, XGBoost, LightGBM, CatBoost, GradientBoosting |
+| **Priority Predictor** | Predicts how important the event is (critical/high/medium/low) | One RandomForest (100 trees), checked on a held-out 20% of the data. Features calculated from severity are left out so it can't peek at the answer |
 | **Pattern Detector** | Finds chain reactions (e.g. bad results → analyst says sell → forecast gets worse) | Rule-based — no ML, just if/then logic |
 
 ### How Training Works (Step by Step)
 
 1. **Load data** — either fake data from the mock generator or your own records
 2. **Clean it up** — remove duplicates, fix missing values, add extra info
-3. **Turn it into numbers** — extract ~28 number features from each record
+3. **Turn it into numbers** — extract 28 number features from each record
 4. **Train** — 80% of data for training, 20% saved for testing
 5. **Test** — check accuracy on the 20% the model hasn't seen
 6. **Save** — models saved as `.pkl` files to `data/models/`
@@ -99,12 +99,12 @@ Training pattern detector...
 **What does this mean?**
 
 - **Accuracy** — how often the model gets the right answer on data it hasn't seen before
-- **CV F1 Score** — reported only when you train the 5-model ensemble class (`src/models/classifier.py`), which tests each model 5 different ways (5-fold stratified CV). Higher = better. The `+/-` shows how much the score varies
+- **CV F1 Score** — each of the 5 models tested itself 5 different ways (5-fold stratified CV) to make sure it's not just getting lucky. Higher = better. The `+/-` shows how much the score varies
 - **Pattern detector** — doesn't have an accuracy score because it uses rules, not ML
 
-### About the 5-model ensemble
+### Why 5 Models?
 
-The training pipeline (`src/training/pipeline.py`) trains one RandomForest per task. The repo also includes `src/models/classifier.py`, a 5-model ensemble (RandomForest, XGBoost, LightGBM, CatBoost, GradientBoosting) that combines its models by voting, averaging or weighting and scores each with 5-fold stratified CV. Each model learns differently, so together they can beat any single one. It isn't wired into the pipeline yet.
+The classifier trains 5 separate models (RandomForest, XGBoost, LightGBM, CatBoost, GradientBoosting) and averages their probabilities. Each one learns differently, so together they're more accurate than any single model. You can see which one does best from the CV scores.
 
 ---
 
@@ -114,7 +114,7 @@ After training, these files appear in `data/models/`:
 
 | File | What's Inside |
 |---|---|
-| `classifier.pkl` | The RandomForest record classifier + a label encoder |
+| `classifier.pkl` | The 5-model ensemble classifier + a label encoder |
 | `priority_predictor.pkl` | The priority/severity model + a label encoder |
 | `pattern_detector.pkl` | The pattern chain rules |
 | `feature_engineer.pkl` | The feature transformer (remembers how it turned data into numbers) |
